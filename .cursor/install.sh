@@ -38,16 +38,14 @@ sudo apt-get install --no-install-recommends -y \
   jq \
   libstdc++-14-dev
 
-# Running a validator (e.g. scripts/run.sh / solana-test-validator) requires a
+# Note: running a validator (scripts/run.sh or solana-test-validator) requires a
 # high open-file limit. agave-validator raises RLIMIT_NOFILE to 1,000,000 and
-# aborts if the hard limit is lower. Raise the limit durably for the runtime
-# user. fs.nr_open on the base image already permits this value.
-sudo tee /etc/security/limits.d/90-agave-nofile.conf >/dev/null <<'EOF'
-*     soft nofile 1000000
-*     hard nofile 1000000
-root  soft nofile 1000000
-root  hard nofile 1000000
-EOF
+# aborts if the hard limit is lower (the base image default is 524288). The
+# container's PAM limits cannot be changed durably from here, so raise it for the
+# current shell right before running a validator, e.g.:
+#   sudo prlimit --nofile=1000000:1000000 --pid $$ && ulimit -n 1000000
+# fs.nr_open on the base image already permits 1,000,000. Building and testing
+# the workspace do not need this.
 
 # The pinned toolchain in rust-toolchain.toml is installed automatically by the
 # cargo wrapper on first use. Pre-fetch every workspace dependency so builds and
